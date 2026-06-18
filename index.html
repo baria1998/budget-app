@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Paisa">
+<meta name="theme-color" content="#0D9488">
+<title>Paisa — Smart Budget</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FAFAF8;
+    --bg2: #F4F3F0;
+    --bg3: #ECEAE5;
+    --card: #FFFFFF;
+    --teal: #0D9488;
+    --teal-light: #CCFBF1;
+    --teal-dark: #0A7A70;
+    --text: #1C1917;
+    --text2: #57534E;
+    --text3: #A8A29E;
+    --border: #E7E5E0;
+    --red: #DC2626;
+    --red-light: #FEE2E2;
+    --amber: #D97706;
+    --amber-light: #FEF3C7;
+    --green: #16A34A;
+    --green-light: #DCFCE7;
+    --blue: #2563EB;
+    --blue-light: #DBEAFE;
+    --purple: #7C3AED;
+    --purple-light: #EDE9FE;
+    --orange: #EA580C;
+    --orange-light: #FFEDD5;
+    --font: 'Inter', -apple-system, sans-serif;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 2px 16px rgba(0,0,0,0.06);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+    --nav-h: 72px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  /* ── Layout ── */
+  #app { display: flex; flex-direction: column; height: 100dvh; }
+  #main-content { flex: 1; overflow-y: auto; overflow-x: hidden; padding-bottom: calc(var(--nav-h) + 8px); }
+  #main-content::-webkit-scrollbar { display: none; }
+
+  /* ── Top Bar ── */
+  .topbar {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px 12px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .topbar-left { display: flex; flex-direction: column; }
+  .topbar-greeting { font-size: 12px; color: var(--text3); font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+  .topbar-title { font-size: 20px; font-weight: 700; color: var(--text); letter-spacing: -0.02em; }
+  .topbar-month {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 13px; font-weight: 600; color: var(--text2);
+    display: flex; align-items: center; gap: 6px;
+    cursor: pointer; transition: background 0.15s;
+  }
+  .topbar-month:active { background: var(--bg3); }
+
+  /* ── Bottom Nav ── */
+  #bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: flex-start; padding-top: 10px;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    cursor: pointer; color: var(--text3); transition: color 0.15s;
+    padding: 0 4px;
+  }
+  .nav-item.active { color: var(--teal); }
+  .nav-item svg { width: 22px; height: 22px; }
+  .nav-label { font-size: 10px; font-weight: 600; letter-spacing: 0.02em; }
+  .nav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--teal); margin-top: -2px; opacity: 0; transition: opacity 0.15s; }
+  .nav-item.active .nav-dot { opacity: 1; }
+
+  /* ── Pages ── */
+  .page { display: none; }
+  .page.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card + .card { margin-top: 12px; }
+
+  /* ── Section ── */
+  .section { padding: 16px 16px 0; }
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .section-title { font-size: 13px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; }
+  .btn-add {
+    background: var(--teal); color: white;
+    border: none; border-radius: 20px;
+    padding: 6px 14px; font-size: 13px; font-weight: 600;
+    cursor: pointer; display: flex; align-items: center; gap: 4px;
+    transition: background 0.15s;
+  }
+  .btn-add:active { background: var(--teal-dark); }
+
+  /* ── Health Ring (Dashboard Signature) ── */
+  .health-ring-wrap {
+    display: flex; flex-direction: column; align-items: center;
+    padding: 24px 20px 20px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .ring-container { position: relative; width: 160px; height: 160px; }
+  .ring-container svg { transform: rotate(-90deg); }
+  .ring-bg { fill: none; stroke: var(--bg2); stroke-width: 12; }
+  .ring-fill { fill: none; stroke-width: 12; stroke-linecap: round; transition: stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1), stroke 0.5s; }
+  .ring-center {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .ring-pct { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .ring-label { font-size: 11px; color: var(--text3); font-weight: 500; margin-top: 2px; }
+  .ring-stats { display: flex; gap: 32px; margin-top: 20px; }
+  .ring-stat { text-align: center; }
+  .ring-stat-val { font-size: 18px; font-weight: 700; letter-spacing: -0.02em; }
+  .ring-stat-lbl { font-size: 11px; color: var(--text3); font-weight: 500; margin-top: 1px; }
+
+  /* ── Summary Chips ── */
+  .chip-row { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 0; scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0; border-radius: 12px; padding: 10px 14px;
+    border: 1px solid transparent; display: flex; flex-direction: column; gap: 2px;
+    min-width: 110px;
+  }
+  .chip-lbl { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
+  .chip-val { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+
+  /* ── List Items ── */
+  .list-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .list-item:first-child { padding-top: 0; }
+  .item-icon {
+    width: 38px; height: 38px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .item-info { flex: 1; min-width: 0; }
+  .item-name { font-size: 14px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item-sub { font-size: 12px; color: var(--text3); margin-top: 1px; }
+  .item-amount { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .amount-in { color: var(--green); }
+  .amount-out { color: var(--text); }
+
+  /* ── Category Bar ── */
+  .cat-bar-wrap { margin-top: 12px; }
+  .cat-bar-item { margin-bottom: 14px; }
+  .cat-bar-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .cat-bar-name { font-size: 13px; font-weight: 600; }
+  .cat-bar-amt { font-size: 13px; font-weight: 700; }
+  .cat-bar-track { height: 6px; background: var(--bg2); border-radius: 999px; overflow: hidden; }
+  .cat-bar-fill { height: 100%; border-radius: 999px; transition: width 0.6s cubic-bezier(.4,0,.2,1); }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(28,25,23,0.55);
+    z-index: 200; display: flex; align-items: flex-end;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-sheet {
+    background: var(--card); width: 100%; border-radius: 20px 20px 0 0;
+    padding: 0 20px 32px;
+    transform: translateY(100%); transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    max-height: 90dvh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal-sheet { transform: translateY(0); }
+  .modal-handle { width: 36px; height: 4px; background: var(--bg3); border-radius: 99px; margin: 12px auto 18px; }
+  .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; }
+
+  /* ── Form ── */
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; display: block; }
+  .form-input {
+    width: 100%; background: var(--bg2); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px;
+    font-family: var(--font); font-size: 15px; color: var(--text);
+    outline: none; transition: border-color 0.15s;
+    -webkit-appearance: none;
+  }
+  .form-input:focus { border-color: var(--teal); background: white; }
+  .form-input::placeholder { color: var(--text3); }
+  .form-row { display: flex; gap: 10px; }
+  .form-row .form-group { flex: 1; }
+
+  .cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .cat-btn {
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--bg2); padding: 8px 4px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    cursor: pointer; transition: all 0.15s;
+    font-size: 20px;
+  }
+  .cat-btn span { font-size: 10px; font-weight: 600; color: var(--text2); }
+  .cat-btn.selected { border-color: var(--teal); background: var(--teal-light); }
+
+  .btn-primary {
+    width: 100%; background: var(--teal); color: white;
+    border: none; border-radius: var(--radius-sm);
+    padding: 15px; font-family: var(--font); font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: background 0.15s; margin-top: 8px;
+  }
+  .btn-primary:active { background: var(--teal-dark); }
+  .btn-danger {
+    width: 100%; background: transparent; color: var(--red);
+    border: 1.5px solid var(--red-light); border-radius: var(--radius-sm);
+    padding: 13px; font-family: var(--font); font-size: 15px; font-weight: 600;
+    cursor: pointer; margin-top: 8px;
+  }
+
+  /* ── Toggle ── */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+  .toggle-label { font-size: 14px; font-weight: 500; }
+  .toggle { width: 44px; height: 26px; background: var(--bg3); border-radius: 999px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+  .toggle.on { background: var(--teal); }
+  .toggle::after { content:''; position: absolute; width: 20px; height: 20px; background: white; border-radius: 50%; top: 3px; left: 3px; transition: left 0.2s; box-shadow: 0 1px 4px rgba(0,0,0,0.2); }
+  .toggle.on::after { left: 21px; }
+
+  /* ── Insight Cards ── */
+  .insight-card {
+    border-radius: var(--radius); padding: 14px 16px;
+    border-left: 3px solid; margin-bottom: 10px;
+    display: flex; gap: 12px; align-items: flex-start;
+  }
+  .insight-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .insight-title { font-size: 13px; font-weight: 700; margin-bottom: 2px; }
+  .insight-text { font-size: 13px; color: var(--text2); line-height: 1.4; }
+
+  /* ── Debt Section ── */
+  .debt-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .debt-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .debt-progress-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text3); margin-top: 6px; }
+  .debt-track { height: 5px; background: var(--bg2); border-radius: 999px; margin-top: 4px; overflow: hidden; }
+  .debt-fill { height: 100%; background: var(--teal); border-radius: 999px; transition: width 0.5s; }
+
+  /* ── Split Section ── */
+  .split-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .split-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .split-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; }
+  .badge-owe { background: var(--red-light); color: var(--red); }
+  .badge-get { background: var(--green-light); color: var(--green); }
+
+  /* ── Month Picker ── */
+  .month-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; }
+  .month-btn {
+    padding: 10px 6px; border-radius: var(--radius-sm); text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border);
+    background: var(--bg2); color: var(--text2); transition: all 0.15s;
+  }
+  .month-btn.active { background: var(--teal); color: white; border-color: var(--teal); }
+  .month-btn.has-data { border-color: var(--teal); color: var(--teal); }
+
+  /* ── Empty State ── */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text3); }
+  .empty-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty-text { font-size: 14px; line-height: 1.5; }
+
+  /* ── Settings ── */
+  .settings-item { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .settings-item:last-child { border-bottom: none; }
+  .settings-icon { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .settings-label { flex: 1; font-size: 15px; font-weight: 500; }
+  .settings-arrow { color: var(--text3); font-size: 18px; }
+
+  /* ── Reminder Badge ── */
+  .reminder-badge { background: var(--amber); color: white; font-size: 10px; font-weight: 700; width: 16px; height: 16px; border-radius: 50%; display: flex; align-items: center; justify-content: center; position: absolute; top: -4px; right: -4px; }
+  .nav-icon-wrap { position: relative; display: inline-flex; }
+
+  /* ── Animations ── */
+  .slide-up { animation: slideUp 0.25s ease; }
+  @keyframes slideUp { from { transform:translateY(12px); opacity:0; } to { transform:translateY(0); opacity:1; } }
+
+  /* ── Misc ── */
+  .divider { height: 1px; background: var(--border); margin: 0; }
+  .spacer-12 { height: 12px; }
+  .text-right { text-align: right; }
+  .fw-700 { font-weight: 700; }
+  .color-teal { color: var(--teal); }
+  .color-red { color: var(--red); }
+  .color-green { color: var(--green); }
+  select.form-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23A8A29E' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; appearance: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-greeting">Your Budget</span>
+      <span class="topbar-title" id="topbar-title">Paisa 💰</span>
+    </div>
+    <div class="topbar-month" onclick="openMonthPicker()">
+      <span id="topbar-month-label">Jun 2026</span>
+      <span>▾</span>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content">
+
+    <!-- ═══ DASHBOARD PAGE ═══ -->
+    <div id="page-home" class="page active">
+      <div class="health-ring-wrap">
+        <div class="ring-container">
+          <svg viewBox="0 0 160 160" width="160" height="160">
+            <circle class="ring-bg" cx="80" cy="80" r="68"/>
+            <circle class="ring-fill" id="ring-fill" cx="80" cy="80" r="68"
+              stroke-dasharray="427" stroke-dashoffset="427" stroke="#0D9488"/>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-pct" id="ring-pct">—</div>
+            <div class="ring-label">HEALTH SCORE</div>
+          </div>
+        </div>
+        <div class="ring-stats">
+          <div class="ring-stat">
+            <div class="ring-stat-val color-green" id="rs-income">₹0</div>
+            <div class="ring-stat-lbl">Income</div>
+          </div>
+          <div class="ring-stat">
+            <div class="ring-stat-val color-red" id="rs-spent">₹0</div>
+            <div class="ring-stat-lbl">Spent</div>
+          </div>
+          <div class="ring-stat">
+            <div class="ring-stat-val color-teal" id="rs-left">₹0</div>
+            <div class="ring-stat-lbl">Left</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chip-row">
+        <div class="chip" style="background:var(--green-light);border-color:#BBF7D0">
+          <span class="chip-lbl" style="color:var(--green)">Saved</span>
+          <span class="chip-val" id="chip-saved">₹0</span>
+        </div>
+        <div class="chip" style="background:var(--amber-light);border-color:#FDE68A">
+          <span class="chip-lbl" style="color:var(--amber)">Fixed</span>
+          <span class="chip-val" id="chip-fixed">₹0</span>
+        </div>
+        <div class="chip" style="background:var(--blue-light);border-color:#BFDBFE">
+          <span class="chip-lbl" style="color:var(--blue)">Ad-hoc</span>
+          <span class="chip-val" id="chip-adhoc">₹0</span>
+        </div>
+        <div class="chip" style="background:var(--purple-light);border-color:#DDD6FE">
+          <span class="chip-lbl" style="color:var(--purple)">Goal</span>
+          <span class="chip-val" id="chip-goal">—</span>
+        </div>
+      </div>
+
+      <div class="spacer-12"></div>
+
+      <div class="section">
+        <div class="section-header">
+          <span class="section-title">Spending by Category</span>
+        </div>
+        <div class="card" style="padding:16px">
+          <div class="cat-bar-wrap" id="cat-bar-wrap">
+            <div class="empty-state" style="padding:20px">
+              <div class="empty-icon">📊</div>
+              <div class="empty-text">Add expenses to see your breakdown</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:12px">
+        <div class="section-header">
+          <span class="section-title">Recent Transactions</span>
+          <span style="font-size:13px;color:var(--teal);font-weight:600;cursor:pointer" onclick="switchPage('expenses')">See all</span>
+        </div>
+        <div class="card" style="padding:0 16px" id="recent-list">
+          <div class="empty-state">
+            <div class="empty-icon">🧾</div>
+            <div class="empty-text">No transactions yet this month</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:12px; padding-bottom:16px">
+        <div class="section-header">
+          <span class="section-title">Smart Insights</span>
+        </div>
+        <div id="insights-wrap">
+          <div class="empty-state" style="padding:20px 0">
+            <div class="empty-icon">💡</div>
+            <div class="empty-text">Insights appear once you add income and expenses</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ INCOME PAGE ═══ -->
+    <div id="page-income" class="page">
+      <div class="section" style="padding-top:16px">
+        <div class="section-header">
+          <span class="section-title">Income Sources</span>
+          <button class="btn-add" onclick="openModal('income')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="income-list">
+          <div class="empty-state">
+            <div class="empty-icon">💸</div>
+            <div class="empty-text">Add your salary and other income for this month</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section" style="margin-top:16px; padding-bottom:16px">
+        <div class="section-header">
+          <span class="section-title">Savings Goal</span>
+        </div>
+        <div class="card" id="savings-goal-card">
+          <div id="savings-goal-display">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <span style="font-size:14px;font-weight:600;color:var(--text2)">Monthly Target</span>
+              <button class="btn-add" onclick="openModal('savings')">Set Goal</button>
+            </div>
+            <div id="savings-goal-progress" style="margin-top:14px;display:none">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+                <span id="sg-label" style="font-size:22px;font-weight:700;letter-spacing:-0.02em">₹0</span>
+                <span id="sg-pct" style="font-size:13px;font-weight:600;color:var(--text3)">0%</span>
+              </div>
+              <div class="cat-bar-track">
+                <div class="cat-bar-fill" id="sg-bar" style="background:var(--teal);width:0%"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;margin-top:6px">
+                <span style="font-size:12px;color:var(--text3)">Projected savings</span>
+                <span id="sg-actual" style="font-size:12px;font-weight:600;color:var(--text2)">₹0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ EXPENSES PAGE ═══ -->
+    <div id="page-expenses" class="page">
+      <div class="chip-row" style="padding-top:12px">
+        <div class="chip" style="background:var(--bg2);border-color:var(--border);cursor:pointer" id="filter-all" onclick="setFilter('all')">
+          <span class="chip-lbl" style="color:var(--text2)">All</span>
+          <span class="chip-val" style="font-size:14px" id="filter-all-ct">0</span>
+        </div>
+        <div class="chip" style="background:var(--bg2);border-color:var(--border);cursor:pointer" id="filter-fixed" onclick="setFilter('fixed')">
+          <span class="chip-lbl" style="color:var(--text2)">Fixed</span>
+          <span class="chip-val" style="font-size:14px" id="filter-fixed-ct">0</span>
+        </div>
+        <div class="chip" style="background:var(--bg2);border-color:var(--border);cursor:pointer" id="filter-adhoc" onclick="setFilter('adhoc')">
+          <span class="chip-lbl" style="color:var(--text2)">Ad-hoc</span>
+          <span class="chip-val" style="font-size:14px" id="filter-adhoc-ct">0</span>
+        </div>
+      </div>
+      <div class="section" style="padding-top:12px">
+        <div class="section-header">
+          <span class="section-title" id="exp-section-title">All Expenses</span>
+          <button class="btn-add" onclick="openModal('expense')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="expenses-list">
+          <div class="empty-state">
+            <div class="empty-icon">🧾</div>
+            <div class="empty-text">No expenses yet. Add your first one!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ DEBTS PAGE ═══ -->
+    <div id="page-debts" class="page">
+      <!-- Debts owed by me -->
+      <div class="section" style="padding-top:16px">
+        <div class="section-header">
+          <span class="section-title">I Owe</span>
+          <button class="btn-add" onclick="openModal('debt','owe')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="debts-owe-list">
+          <div class="empty-state"><div class="empty-icon">😅</div><div class="empty-text">No debts — you're clear!</div></div>
+        </div>
+      </div>
+      <!-- Splits / people owe me -->
+      <div class="section" style="margin-top:16px">
+        <div class="section-header">
+          <span class="section-title">People Owe Me</span>
+          <button class="btn-add" onclick="openModal('debt','get')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="debts-get-list">
+          <div class="empty-state"><div class="empty-icon">🤝</div><div class="empty-text">No outstanding splits</div></div>
+        </div>
+      </div>
+      <!-- Loans -->
+      <div class="section" style="margin-top:16px; padding-bottom:16px">
+        <div class="section-header">
+          <span class="section-title">Loans & EMIs</span>
+          <button class="btn-add" onclick="openModal('loan')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="loans-list">
+          <div class="empty-state"><div class="empty-icon">🏦</div><div class="empty-text">Add your loans or EMIs to track payoff</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ REMINDERS PAGE ═══ -->
+    <div id="page-reminders" class="page">
+      <div class="section" style="padding-top:16px">
+        <div class="section-header">
+          <span class="section-title">Upcoming</span>
+          <button class="btn-add" onclick="openModal('reminder')">+ Add</button>
+        </div>
+        <div class="card" style="padding:0 16px" id="reminders-list">
+          <div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-text">Set reminders for bills and due dates</div></div>
+        </div>
+      </div>
+      <div class="section" style="margin-top:16px; padding-bottom:16px">
+        <div class="section-header"><span class="section-title">Fixed Expenses to Auto-Load</span></div>
+        <div class="card" style="padding:12px 16px">
+          <p style="font-size:13px;color:var(--text2);line-height:1.5">Fixed expenses you add (rent, EMIs, subscriptions) auto-carry to each new month. Manage them in <strong>Expenses → Fixed</strong>.</p>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+
+  <!-- Bottom Nav -->
+  <nav id="bottom-nav">
+    <div class="nav-item active" id="nav-home" onclick="switchPage('home')">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H4a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/>
+        </svg>
+      </div>
+      <span class="nav-label">Home</span>
+      <div class="nav-dot"></div>
+    </div>
+    <div class="nav-item" id="nav-income" onclick="switchPage('income')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.38 1.34-2.5 3-2.5s3 1.12 3 2.5-1.34 2.5-3 2.5-3 1.12-3 2.5 1.34 2.5 3 2.5 3-1.12 3-2.5"/>
+      </svg>
+      <span class="nav-label">Income</span>
+      <div class="nav-dot"></div>
+    </div>
+    <div class="nav-item" id="nav-expenses" onclick="switchPage('expenses')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M4 4h16v16H4z"/><path d="M8 9h8M8 12h6M8 15h4"/>
+      </svg>
+      <span class="nav-label">Expenses</span>
+      <div class="nav-dot"></div>
+    </div>
+    <div class="nav-item" id="nav-debts" onclick="switchPage('debts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+      </svg>
+      <span class="nav-label">Debts</span>
+      <div class="nav-dot"></div>
+    </div>
+    <div class="nav-item" id="nav-reminders" onclick="switchPage('reminders')">
+      <div class="nav-icon-wrap">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/>
+        </svg>
+        <div class="reminder-badge" id="reminder-badge" style="display:none">!</div>
+      </div>
+      <span class="nav-label">Remind</span>
+      <div class="nav-dot"></div>
+    </div>
+  </nav>
+</div>
+
+<!-- ═══ MODALS ═══ -->
+
+<!-- Income Modal -->
+<div class="modal-overlay" id="modal-income">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="income-modal-title">Add Income</div>
+    <div class="form-group">
+      <label class="form-label">Source Name</label>
+      <input class="form-input" id="income-name" placeholder="e.g. PwC Salary, Freelance">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount (₹)</label>
+      <input class="form-input" id="income-amount" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Type</label>
+      <select class="form-input" id="income-type">
+        <option value="salary">💼 Salary</option>
+        <option value="freelance">💻 Freelance / Consulting</option>
+        <option value="rental">🏠 Rental Income</option>
+        <option value="investment">📈 Investment / Dividends</option>
+        <option value="gift">🎁 Gift / Bonus</option>
+        <option value="other">✨ Other</option>
+      </select>
+    </div>
+    <input type="hidden" id="income-edit-id">
+    <button class="btn-primary" onclick="saveIncome()">Save Income</button>
+    <button class="btn-danger" id="income-delete-btn" style="display:none" onclick="deleteIncome()">Delete</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('income')">Cancel</button>
+  </div>
+</div>
+
+<!-- Expense Modal -->
+<div class="modal-overlay" id="modal-expense">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="expense-modal-title">Add Expense</div>
+    <div class="form-group">
+      <label class="form-label">Description</label>
+      <input class="form-input" id="exp-name" placeholder="e.g. Rent, Zomato, Petrol">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount (₹)</label>
+      <input class="form-input" id="exp-amount" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Category</label>
+      <div class="cat-grid" id="exp-cat-grid">
+        <!-- built by JS -->
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Date</label>
+      <input class="form-input" id="exp-date" type="date">
+    </div>
+    <div class="form-group">
+      <div class="toggle-row">
+        <span class="toggle-label">Fixed / Recurring</span>
+        <div class="toggle" id="exp-fixed-toggle" onclick="this.classList.toggle('on')"></div>
+      </div>
+    </div>
+    <div class="form-group" id="exp-note-group">
+      <label class="form-label">Note (optional)</label>
+      <input class="form-input" id="exp-note" placeholder="Any extra detail">
+    </div>
+    <input type="hidden" id="exp-edit-id">
+    <button class="btn-primary" onclick="saveExpense()">Save Expense</button>
+    <button class="btn-danger" id="exp-delete-btn" style="display:none" onclick="deleteExpense()">Delete</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('expense')">Cancel</button>
+  </div>
+</div>
+
+<!-- Savings Goal Modal -->
+<div class="modal-overlay" id="modal-savings">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Set Savings Goal</div>
+    <div class="form-group">
+      <label class="form-label">Target Savings (₹)</label>
+      <input class="form-input" id="savings-target" type="number" placeholder="e.g. 20000" inputmode="numeric">
+    </div>
+    <button class="btn-primary" onclick="saveSavingsGoal()">Save Goal</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('savings')">Cancel</button>
+  </div>
+</div>
+
+<!-- Debt Modal -->
+<div class="modal-overlay" id="modal-debt">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="debt-modal-title">Add Debt</div>
+    <input type="hidden" id="debt-direction">
+    <div class="form-group">
+      <label class="form-label">Person / Lender Name</label>
+      <input class="form-input" id="debt-name" placeholder="e.g. Rahul, HDFC Bank">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount (₹)</label>
+      <input class="form-input" id="debt-amount" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Reason / Label</label>
+      <input class="form-input" id="debt-reason" placeholder="e.g. Dinner split, borrowed for trip">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Due Date (optional)</label>
+      <input class="form-input" id="debt-due" type="date">
+    </div>
+    <input type="hidden" id="debt-edit-id">
+    <button class="btn-primary" onclick="saveDebt()">Save</button>
+    <button class="btn-danger" id="debt-delete-btn" style="display:none" onclick="deleteDebt()">Delete</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('debt')">Cancel</button>
+  </div>
+</div>
+
+<!-- Loan Modal -->
+<div class="modal-overlay" id="modal-loan">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="loan-modal-title">Add Loan / EMI</div>
+    <div class="form-group">
+      <label class="form-label">Loan Name</label>
+      <input class="form-input" id="loan-name" placeholder="e.g. Education Loan, Home Loan">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Total Principal (₹)</label>
+      <input class="form-input" id="loan-principal" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount Already Paid (₹)</label>
+      <input class="form-input" id="loan-paid" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Monthly EMI (₹)</label>
+      <input class="form-input" id="loan-emi" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <input type="hidden" id="loan-edit-id">
+    <button class="btn-primary" onclick="saveLoan()">Save Loan</button>
+    <button class="btn-danger" id="loan-delete-btn" style="display:none" onclick="deleteLoan()">Delete</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('loan')">Cancel</button>
+  </div>
+</div>
+
+<!-- Reminder Modal -->
+<div class="modal-overlay" id="modal-reminder">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Add Reminder</div>
+    <div class="form-group">
+      <label class="form-label">Reminder Title</label>
+      <input class="form-input" id="rem-title" placeholder="e.g. Pay credit card bill">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Amount (₹, optional)</label>
+      <input class="form-input" id="rem-amount" type="number" placeholder="0" inputmode="numeric">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Due Date</label>
+      <input class="form-input" id="rem-date" type="date">
+    </div>
+    <input type="hidden" id="rem-edit-id">
+    <button class="btn-primary" onclick="saveReminder()">Save Reminder</button>
+    <button class="btn-danger" id="rem-delete-btn" style="display:none" onclick="deleteReminder()">Delete</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('reminder')">Cancel</button>
+  </div>
+</div>
+
+<!-- Month Picker Modal -->
+<div class="modal-overlay" id="modal-month">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="month-picker-title">Select Month</div>
+    <div class="form-group">
+      <select class="form-input" id="month-year-sel" onchange="renderMonthGrid()"></select>
+    </div>
+    <div class="month-grid" id="month-grid"></div>
+    <div style="height:16px"></div>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:4px" onclick="closeModal('month')">Cancel</button>
+  </div>
+</div>
+
+<!-- Export Modal -->
+<div class="modal-overlay" id="modal-export">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Export Data</div>
+    <p style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.5">Export your budget data for <strong id="export-month-label"></strong></p>
+    <button class="btn-primary" onclick="exportCSV()">📊 Export as CSV</button>
+    <button class="btn-primary" style="margin-top:10px;background:var(--text)" onclick="exportText()">📋 Copy as Text Summary</button>
+    <button class="btn-primary" style="background:transparent;color:var(--text3);margin-top:8px" onclick="closeModal('export')">Cancel</button>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  DATA & STATE
+// ─────────────────────────────────────────────
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const FULL_MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+let state = {
+  currentYear: new Date().getFullYear(),
+  currentMonth: new Date().getMonth(), // 0-indexed
+  expenseFilter: 'all',
+};
+
+const CATS = [
+  { key:'housing',    emoji:'🏠', label:'Housing',    color:'#2563EB' },
+  { key:'food',       emoji:'🍔', label:'Food',       color:'#EA580C' },
+  { key:'transport',  emoji:'🚗', label:'Transport',  color:'#7C3AED' },
+  { key:'health',     emoji:'💊', label:'Health',     color:'#DC2626' },
+  { key:'shopping',   emoji:'🛍️', label:'Shopping',   color:'#DB2777' },
+  { key:'education',  emoji:'📚', label:'Educat.',    color:'#0891B2' },
+  { key:'utilities',  emoji:'⚡', label:'Utilities',  color:'#D97706' },
+  { key:'entertain',  emoji:'🎬', label:'Fun',        color:'#059669' },
+  { key:'travel',     emoji:'✈️', label:'Travel',     color:'#0D9488' },
+  { key:'personal',   emoji:'💈', label:'Personal',   color:'#6D28D9' },
+  { key:'invest',     emoji:'📈', label:'Invest',     color:'#16A34A' },
+  { key:'other',      emoji:'📌', label:'Other',      color:'#78716C' },
+];
+
+const INCOME_ICONS = { salary:'💼', freelance:'💻', rental:'🏠', investment:'📈', gift:'🎁', other:'✨' };
+
+function getMonthKey(y, m) { return `${y}-${String(m+1).padStart(2,'0')}`; }
+function curKey() { return getMonthKey(state.currentYear, state.currentMonth); }
+
+function loadData() {
+  try { return JSON.parse(localStorage.getItem('paisa_data') || '{}'); } catch { return {}; }
+}
+function saveData(d) { localStorage.setItem('paisa_data', JSON.stringify(d)); }
+
+function getMonth(key) {
+  const d = loadData();
+  if (!d[key]) d[key] = { income:[], expenses:[], savingsGoal:0 };
+  return d[key];
+}
+function setMonth(key, month) {
+  const d = loadData();
+  d[key] = month;
+  saveData(d);
+}
+
+function getGlobal(key, def) {
+  try { return JSON.parse(localStorage.getItem('paisa_global_'+key) || JSON.stringify(def)); } catch { return def; }
+}
+function setGlobal(key, val) { localStorage.setItem('paisa_global_'+key, JSON.stringify(val)); }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function fmt(n) { return '₹' + Number(n||0).toLocaleString('en-IN', {maximumFractionDigits:0}); }
+
+// ─────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────
+function switchPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.getElementById('nav-'+page).classList.add('active');
+  renderPage(page);
+}
+
+function renderPage(page) {
+  if (page === 'home')      renderHome();
+  if (page === 'income')    renderIncomePage();
+  if (page === 'expenses')  renderExpensesPage();
+  if (page === 'debts')     renderDebtsPage();
+  if (page === 'reminders') renderRemindersPage();
+}
+
+// ─────────────────────────────────────────────
+//  MODALS
+// ─────────────────────────────────────────────
+function openModal(type, arg) {
+  if (type === 'income') {
+    clearForm('income');
+    document.getElementById('income-modal-title').textContent = 'Add Income';
+    document.getElementById('income-delete-btn').style.display = 'none';
+    document.getElementById('income-edit-id').value = '';
+    showModal('income');
+  } else if (type === 'expense') {
+    clearForm('expense');
+    buildCatGrid();
+    document.getElementById('expense-modal-title').textContent = 'Add Expense';
+    document.getElementById('exp-delete-btn').style.display = 'none';
+    document.getElementById('exp-edit-id').value = '';
+    document.getElementById('exp-date').value = todayStr();
+    document.getElementById('exp-fixed-toggle').classList.remove('on');
+    showModal('expense');
+  } else if (type === 'savings') {
+    const m = getMonth(curKey());
+    document.getElementById('savings-target').value = m.savingsGoal || '';
+    showModal('savings');
+  } else if (type === 'debt') {
+    clearForm('debt');
+    document.getElementById('debt-direction').value = arg;
+    document.getElementById('debt-modal-title').textContent = arg === 'owe' ? 'I Owe Someone' : 'Someone Owes Me';
+    document.getElementById('debt-delete-btn').style.display = 'none';
+    document.getElementById('debt-edit-id').value = '';
+    showModal('debt');
+  } else if (type === 'loan') {
+    clearForm('loan');
+    document.getElementById('loan-modal-title').textContent = 'Add Loan / EMI';
+    document.getElementById('loan-delete-btn').style.display = 'none';
+    document.getElementById('loan-edit-id').value = '';
+    showModal('loan');
+  } else if (type === 'reminder') {
+    clearForm('reminder');
+    document.getElementById('rem-delete-btn').style.display = 'none';
+    document.getElementById('rem-edit-id').value = '';
+    showModal('reminder');
+  } else if (type === 'export') {
+    document.getElementById('export-month-label').textContent = FULL_MONTHS[state.currentMonth] + ' ' + state.currentYear;
+    showModal('export');
+  }
+}
+
+function showModal(id) {
+  const el = document.getElementById('modal-'+id);
+  el.classList.add('open');
+  el.addEventListener('click', function handler(e) {
+    if (e.target === el) { closeModal(id); el.removeEventListener('click', handler); }
+  });
+}
+function closeModal(id) { document.getElementById('modal-'+id).classList.remove('open'); }
+
+function clearForm(prefix) {
+  document.querySelectorAll(`#modal-${prefix} .form-input`).forEach(i => { if (i.tagName !== 'SELECT') i.value = ''; });
+}
+
+function todayStr() {
+  const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function buildCatGrid() {
+  const grid = document.getElementById('exp-cat-grid');
+  grid.innerHTML = CATS.map(c =>
+    `<div class="cat-btn" data-key="${c.key}" onclick="selectCat('${c.key}')">${c.emoji}<span>${c.label}</span></div>`
+  ).join('');
+}
+
+function selectCat(key) {
+  document.querySelectorAll('#exp-cat-grid .cat-btn').forEach(b => b.classList.remove('selected'));
+  const btn = document.querySelector(`#exp-cat-grid [data-key="${key}"]`);
+  if (btn) btn.classList.add('selected');
+}
+
+function getSelectedCat() {
+  const btn = document.querySelector('#exp-cat-grid .cat-btn.selected');
+  return btn ? btn.dataset.key : 'other';
+}
+
+// ─────────────────────────────────────────────
+//  INCOME CRUD
+// ─────────────────────────────────────────────
+function saveIncome() {
+  const name = document.getElementById('income-name').value.trim();
+  const amount = parseFloat(document.getElementById('income-amount').value);
+  const type = document.getElementById('income-type').value;
+  if (!name || !amount || amount <= 0) { alert('Please enter a name and valid amount.'); return; }
+  const id = document.getElementById('income-edit-id').value;
+  const m = getMonth(curKey());
+  if (id) {
+    const i = m.income.findIndex(x => x.id === id);
+    if (i >= 0) m.income[i] = { ...m.income[i], name, amount, type };
+  } else {
+    m.income.push({ id: uid(), name, amount, type });
+  }
+  setMonth(curKey(), m);
+  closeModal('income');
+  renderIncomePage();
+  renderHome();
+}
+
+function editIncome(id) {
+  const m = getMonth(curKey());
+  const item = m.income.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('income-name').value = item.name;
+  document.getElementById('income-amount').value = item.amount;
+  document.getElementById('income-type').value = item.type;
+  document.getElementById('income-edit-id').value = id;
+  document.getElementById('income-modal-title').textContent = 'Edit Income';
+  document.getElementById('income-delete-btn').style.display = 'block';
+  showModal('income');
+}
+
+function deleteIncome() {
+  const id = document.getElementById('income-edit-id').value;
+  const m = getMonth(curKey());
+  m.income = m.income.filter(x => x.id !== id);
+  setMonth(curKey(), m);
+  closeModal('income');
+  renderIncomePage();
+  renderHome();
+}
+
+function renderIncomePage() {
+  const m = getMonth(curKey());
+  const list = document.getElementById('income-list');
+  if (!m.income.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">💸</div><div class="empty-text">Add your salary and other income for this month</div></div>`;
+  } else {
+    const total = m.income.reduce((a,b) => a + b.amount, 0);
+    list.innerHTML = m.income.map(item => `
+      <div class="list-item" onclick="editIncome('${item.id}')">
+        <div class="item-icon" style="background:var(--green-light)">${INCOME_ICONS[item.type]||'💰'}</div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-sub">${item.type.charAt(0).toUpperCase()+item.type.slice(1)}</div>
+        </div>
+        <div class="item-amount amount-in">${fmt(item.amount)}</div>
+      </div>`).join('') +
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px;border-top:1px solid var(--border);margin-top:4px">
+        <span style="font-size:13px;color:var(--text3);font-weight:600">Total Income</span>
+        <span style="font-size:16px;font-weight:700;color:var(--green)">${fmt(total)}</span>
+      </div>`;
+  }
+  updateSavingsGoalCard(m);
+}
+
+function saveSavingsGoal() {
+  const t = parseFloat(document.getElementById('savings-target').value);
+  if (!t || t <= 0) { alert('Enter a valid savings goal.'); return; }
+  const m = getMonth(curKey());
+  m.savingsGoal = t;
+  setMonth(curKey(), m);
+  closeModal('savings');
+  renderIncomePage();
+  renderHome();
+}
+
+function updateSavingsGoalCard(m) {
+  const prog = document.getElementById('savings-goal-progress');
+  if (!m.savingsGoal) { prog.style.display = 'none'; return; }
+  prog.style.display = 'block';
+  const totalIncome = m.income.reduce((a,b) => a+b.amount, 0);
+  const totalExp = m.expenses.reduce((a,b) => a+b.amount, 0);
+  const projected = Math.max(0, totalIncome - totalExp);
+  const pct = m.savingsGoal > 0 ? Math.min(100, Math.round(projected / m.savingsGoal * 100)) : 0;
+  document.getElementById('sg-label').textContent = fmt(m.savingsGoal) + ' goal';
+  document.getElementById('sg-pct').textContent = pct + '%';
+  document.getElementById('sg-bar').style.width = pct + '%';
+  document.getElementById('sg-bar').style.background = pct >= 100 ? 'var(--green)' : pct >= 60 ? 'var(--teal)' : 'var(--amber)';
+  document.getElementById('sg-actual').textContent = fmt(projected);
+}
+
+// ─────────────────────────────────────────────
+//  EXPENSES CRUD
+// ─────────────────────────────────────────────
+function saveExpense() {
+  const name = document.getElementById('exp-name').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  const cat = getSelectedCat();
+  const date = document.getElementById('exp-date').value || todayStr();
+  const fixed = document.getElementById('exp-fixed-toggle').classList.contains('on');
+  const note = document.getElementById('exp-note').value.trim();
+  if (!name || !amount || amount <= 0) { alert('Please enter a description and amount.'); return; }
+  const id = document.getElementById('exp-edit-id').value;
+  const m = getMonth(curKey());
+  if (id) {
+    const i = m.expenses.findIndex(x => x.id === id);
+    if (i >= 0) m.expenses[i] = { ...m.expenses[i], name, amount, cat, date, fixed, note };
+  } else {
+    m.expenses.push({ id: uid(), name, amount, cat, date, fixed, note });
+  }
+  setMonth(curKey(), m);
+  closeModal('expense');
+  renderExpensesPage();
+  renderHome();
+}
+
+function editExpense(id) {
+  const m = getMonth(curKey());
+  const item = m.expenses.find(x => x.id === id);
+  if (!item) return;
+  buildCatGrid();
+  document.getElementById('exp-name').value = item.name;
+  document.getElementById('exp-amount').value = item.amount;
+  document.getElementById('exp-date').value = item.date || todayStr();
+  document.getElementById('exp-note').value = item.note || '';
+  if (item.fixed) document.getElementById('exp-fixed-toggle').classList.add('on');
+  else document.getElementById('exp-fixed-toggle').classList.remove('on');
+  document.getElementById('exp-edit-id').value = id;
+  document.getElementById('expense-modal-title').textContent = 'Edit Expense';
+  document.getElementById('exp-delete-btn').style.display = 'block';
+  selectCat(item.cat || 'other');
+  showModal('expense');
+}
+
+function deleteExpense() {
+  const id = document.getElementById('exp-edit-id').value;
+  const m = getMonth(curKey());
+  m.expenses = m.expenses.filter(x => x.id !== id);
+  setMonth(curKey(), m);
+  closeModal('expense');
+  renderExpensesPage();
+  renderHome();
+}
+
+function setFilter(f) {
+  state.expenseFilter = f;
+  document.querySelectorAll('[id^="filter-"]').forEach(el => {
+    el.style.background = 'var(--bg2)';
+    el.style.borderColor = 'var(--border)';
+  });
+  const active = document.getElementById('filter-'+f);
+  if (active) { active.style.background = 'var(--teal-light)'; active.style.borderColor = 'var(--teal)'; }
+  renderExpensesPage();
+}
+
+function renderExpensesPage() {
+  const m = getMonth(curKey());
+  const all = m.expenses || [];
+  const fixed = all.filter(e => e.fixed);
+  const adhoc = all.filter(e => !e.fixed);
+
+  document.getElementById('filter-all-ct').textContent = all.length;
+  document.getElementById('filter-fixed-ct').textContent = fixed.length;
+  document.getElementById('filter-adhoc-ct').textContent = adhoc.length;
+
+  const f = state.expenseFilter;
+  let items = f === 'fixed' ? fixed : f === 'adhoc' ? adhoc : all;
+  items = [...items].sort((a,b) => (b.date||'').localeCompare(a.date||''));
+
+  document.getElementById('exp-section-title').textContent = f === 'fixed' ? 'Fixed Expenses' : f === 'adhoc' ? 'Ad-hoc Expenses' : 'All Expenses';
+
+  const list = document.getElementById('expenses-list');
+  if (!items.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-text">No ${f === 'all' ? '' : f+' '}expenses yet</div></div>`;
+    return;
+  }
+  const total = items.reduce((a,b) => a + b.amount, 0);
+  list.innerHTML = items.map(item => {
+    const cat = CATS.find(c => c.key === item.cat) || CATS[CATS.length-1];
+    return `<div class="list-item" onclick="editExpense('${item.id}')">
+      <div class="item-icon" style="background:${cat.color}22">${cat.emoji}</div>
+      <div class="item-info">
+        <div class="item-name">${item.name}${item.fixed ? ' <span style="font-size:10px;background:var(--amber-light);color:var(--amber);padding:1px 6px;border-radius:99px;font-weight:600">Fixed</span>' : ''}</div>
+        <div class="item-sub">${cat.label}${item.date ? ' · '+fmtDate(item.date) : ''}${item.note ? ' · '+item.note : ''}</div>
+      </div>
+      <div class="item-amount amount-out">${fmt(item.amount)}</div>
+    </div>`;
+  }).join('') +
+  `<div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0 4px;border-top:1px solid var(--border);margin-top:4px">
+    <span style="font-size:13px;color:var(--text3);font-weight:600">Total</span>
+    <span style="font-size:16px;font-weight:700;color:var(--red)">${fmt(total)}</span>
+  </div>`;
+}
+
+function fmtDate(str) {
+  if (!str) return '';
+  const [y,mo,d] = str.split('-');
+  return `${d} ${MONTHS[parseInt(mo)-1]}`;
+}
+
+// ─────────────────────────────────────────────
+//  DEBTS CRUD
+// ─────────────────────────────────────────────
+function saveDebt() {
+  const name = document.getElementById('debt-name').value.trim();
+  const amount = parseFloat(document.getElementById('debt-amount').value);
+  const reason = document.getElementById('debt-reason').value.trim();
+  const due = document.getElementById('debt-due').value;
+  const dir = document.getElementById('debt-direction').value;
+  if (!name || !amount || amount <= 0) { alert('Please enter a name and amount.'); return; }
+  const id = document.getElementById('debt-edit-id').value;
+  const debts = getGlobal('debts', []);
+  if (id) {
+    const i = debts.findIndex(x => x.id === id);
+    if (i >= 0) debts[i] = { ...debts[i], name, amount, reason, due, dir };
+  } else {
+    debts.push({ id: uid(), name, amount, reason, due, dir });
+  }
+  setGlobal('debts', debts);
+  closeModal('debt');
+  renderDebtsPage();
+}
+
+function editDebt(id) {
+  const debts = getGlobal('debts', []);
+  const item = debts.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('debt-name').value = item.name;
+  document.getElementById('debt-amount').value = item.amount;
+  document.getElementById('debt-reason').value = item.reason || '';
+  document.getElementById('debt-due').value = item.due || '';
+  document.getElementById('debt-direction').value = item.dir;
+  document.getElementById('debt-modal-title').textContent = item.dir === 'owe' ? 'Edit: I Owe' : 'Edit: Owed to Me';
+  document.getElementById('debt-edit-id').value = id;
+  document.getElementById('debt-delete-btn').style.display = 'block';
+  showModal('debt');
+}
+
+function deleteDebt() {
+  const id = document.getElementById('debt-edit-id').value;
+  const debts = getGlobal('debts', []).filter(x => x.id !== id);
+  setGlobal('debts', debts);
+  closeModal('debt');
+  renderDebtsPage();
+}
+
+function saveLoan() {
+  const name = document.getElementById('loan-name').value.trim();
+  const principal = parseFloat(document.getElementById('loan-principal').value);
+  const paid = parseFloat(document.getElementById('loan-paid').value) || 0;
+  const emi = parseFloat(document.getElementById('loan-emi').value) || 0;
+  if (!name || !principal || principal <= 0) { alert('Enter a loan name and principal.'); return; }
+  const id = document.getElementById('loan-edit-id').value;
+  const loans = getGlobal('loans', []);
+  if (id) {
+    const i = loans.findIndex(x => x.id === id);
+    if (i >= 0) loans[i] = { ...loans[i], name, principal, paid, emi };
+  } else {
+    loans.push({ id: uid(), name, principal, paid, emi });
+  }
+  setGlobal('loans', loans);
+  closeModal('loan');
+  renderDebtsPage();
+}
+
+function editLoan(id) {
+  const loans = getGlobal('loans', []);
+  const item = loans.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('loan-name').value = item.name;
+  document.getElementById('loan-principal').value = item.principal;
+  document.getElementById('loan-paid').value = item.paid || 0;
+  document.getElementById('loan-emi').value = item.emi || 0;
+  document.getElementById('loan-edit-id').value = id;
+  document.getElementById('loan-modal-title').textContent = 'Edit Loan';
+  document.getElementById('loan-delete-btn').style.display = 'block';
+  showModal('loan');
+}
+
+function deleteLoan() {
+  const id = document.getElementById('loan-edit-id').value;
+  const loans = getGlobal('loans', []).filter(x => x.id !== id);
+  setGlobal('loans', loans);
+  closeModal('loan');
+  renderDebtsPage();
+}
+
+function renderDebtsPage() {
+  const debts = getGlobal('debts', []);
+  const loans = getGlobal('loans', []);
+
+  const owe = debts.filter(d => d.dir === 'owe');
+  const get = debts.filter(d => d.dir === 'get');
+
+  const oweList = document.getElementById('debts-owe-list');
+  if (!owe.length) {
+    oweList.innerHTML = `<div class="empty-state"><div class="empty-icon">😅</div><div class="empty-text">No debts — you're clear!</div></div>`;
+  } else {
+    oweList.innerHTML = owe.map(d => `
+      <div class="split-item" onclick="editDebt('${d.id}')">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-weight:600;font-size:14px">${d.name}</span>
+          <span style="font-weight:700;color:var(--red)">${fmt(d.amount)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px">${d.reason||''}${d.due?' · Due '+fmtDate(d.due):''}</div>
+      </div>`).join('');
+  }
+
+  const getList = document.getElementById('debts-get-list');
+  if (!get.length) {
+    getList.innerHTML = `<div class="empty-state"><div class="empty-icon">🤝</div><div class="empty-text">No outstanding splits</div></div>`;
+  } else {
+    getList.innerHTML = get.map(d => `
+      <div class="split-item" onclick="editDebt('${d.id}')">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-weight:600;font-size:14px">${d.name}</span>
+          <span style="font-weight:700;color:var(--green)">${fmt(d.amount)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text3);margin-top:3px">${d.reason||''}${d.due?' · Due '+fmtDate(d.due):''}</div>
+      </div>`).join('');
+  }
+
+  const loanList = document.getElementById('loans-list');
+  if (!loans.length) {
+    loanList.innerHTML = `<div class="empty-state"><div class="empty-icon">🏦</div><div class="empty-text">Add your loans or EMIs to track payoff</div></div>`;
+  } else {
+    loanList.innerHTML = loans.map(l => {
+      const remaining = Math.max(0, l.principal - (l.paid||0));
+      const pct = Math.min(100, Math.round((l.paid||0) / l.principal * 100));
+      return `<div class="debt-item" onclick="editLoan('${l.id}')">
+        <div style="display:flex;justify-content:space-between;align-items:baseline">
+          <span style="font-weight:600;font-size:14px">${l.name}</span>
+          <span style="font-size:13px;font-weight:700;color:var(--text2)">${fmt(remaining)} left</span>
+        </div>
+        ${l.emi ? `<div style="font-size:12px;color:var(--text3);margin-top:2px">EMI: ${fmt(l.emi)}/month</div>` : ''}
+        <div class="debt-progress-row">
+          <span>${fmt(l.paid||0)} paid</span><span>${pct}% done</span>
+        </div>
+        <div class="debt-track"><div class="debt-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ─────────────────────────────────────────────
+//  REMINDERS
+// ─────────────────────────────────────────────
+function saveReminder() {
+  const title = document.getElementById('rem-title').value.trim();
+  const amount = parseFloat(document.getElementById('rem-amount').value) || 0;
+  const date = document.getElementById('rem-date').value;
+  if (!title) { alert('Enter a reminder title.'); return; }
+  const id = document.getElementById('rem-edit-id').value;
+  const reminders = getGlobal('reminders', []);
+  if (id) {
+    const i = reminders.findIndex(x => x.id === id);
+    if (i >= 0) reminders[i] = { ...reminders[i], title, amount, date };
+  } else {
+    reminders.push({ id: uid(), title, amount, date, done: false });
+  }
+  setGlobal('reminders', reminders);
+  closeModal('reminder');
+  renderRemindersPage();
+  updateReminderBadge();
+}
+
+function editReminder(id) {
+  const reminders = getGlobal('reminders', []);
+  const item = reminders.find(x => x.id === id);
+  if (!item) return;
+  document.getElementById('rem-title').value = item.title;
+  document.getElementById('rem-amount').value = item.amount || '';
+  document.getElementById('rem-date').value = item.date || '';
+  document.getElementById('rem-edit-id').value = id;
+  document.getElementById('rem-delete-btn').style.display = 'block';
+  showModal('reminder');
+}
+
+function deleteReminder() {
+  const id = document.getElementById('rem-edit-id').value;
+  const reminders = getGlobal('reminders', []).filter(x => x.id !== id);
+  setGlobal('reminders', reminders);
+  closeModal('reminder');
+  renderRemindersPage();
+  updateReminderBadge();
+}
+
+function toggleReminderDone(id) {
+  const reminders = getGlobal('reminders', []);
+  const i = reminders.findIndex(x => x.id === id);
+  if (i >= 0) reminders[i].done = !reminders[i].done;
+  setGlobal('reminders', reminders);
+  renderRemindersPage();
+  updateReminderBadge();
+}
+
+function renderRemindersPage() {
+  const reminders = getGlobal('reminders', []);
+  const today = todayStr();
+  const sorted = [...reminders].sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  const list = document.getElementById('reminders-list');
+  if (!sorted.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🔔</div><div class="empty-text">Set reminders for bills and due dates</div></div>`;
+    return;
+  }
+  list.innerHTML = sorted.map(r => {
+    const overdue = r.date && r.date < today && !r.done;
+    const soon = r.date && r.date >= today && r.date <= addDays(today, 3) && !r.done;
+    return `<div class="list-item" style="${r.done ? 'opacity:0.5' : ''}">
+      <div onclick="toggleReminderDone('${r.id}')" style="width:24px;height:24px;border-radius:50%;border:2px solid ${r.done ? 'var(--teal)' : 'var(--border)'};background:${r.done ? 'var(--teal)' : 'transparent'};display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+        ${r.done ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3"><path d="M20 6L9 17l-5-5"/></svg>' : ''}
+      </div>
+      <div class="item-info" onclick="editReminder('${r.id}')">
+        <div class="item-name" style="${r.done ? 'text-decoration:line-through' : ''}">${r.title}</div>
+        <div class="item-sub">
+          ${r.date ? fmtDate(r.date) : 'No date'}
+          ${overdue ? ' · <span style="color:var(--red);font-weight:600">Overdue</span>' : ''}
+          ${soon ? ' · <span style="color:var(--amber);font-weight:600">Due soon</span>' : ''}
+        </div>
+      </div>
+      <div class="item-amount" style="color:var(--text3)">${r.amount ? fmt(r.amount) : ''}</div>
+    </div>`;
+  }).join('');
+}
+
+function addDays(dateStr, n) {
+  const d = new Date(dateStr); d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
+
+function updateReminderBadge() {
+  const reminders = getGlobal('reminders', []);
+  const today = todayStr();
+  const due = reminders.filter(r => !r.done && r.date && r.date <= addDays(today, 3));
+  const badge = document.getElementById('reminder-badge');
+  badge.style.display = due.length ? 'flex' : 'none';
+}
+
+// ─────────────────────────────────────────────
+//  DASHBOARD / HOME
+// ─────────────────────────────────────────────
+function renderHome() {
+  const m = getMonth(curKey());
+  const totalIncome = m.income.reduce((a,b) => a + b.amount, 0);
+  const totalExp = m.expenses.reduce((a,b) => a + b.amount, 0);
+  const totalFixed = m.expenses.filter(e => e.fixed).reduce((a,b) => a + b.amount, 0);
+  const totalAdhoc = m.expenses.filter(e => !e.fixed).reduce((a,b) => a + b.amount, 0);
+  const left = totalIncome - totalExp;
+  const pctSpent = totalIncome > 0 ? Math.round(totalExp / totalIncome * 100) : 0;
+  const healthScore = totalIncome > 0 ? Math.max(0, Math.round((left / totalIncome) * 100)) : 0;
+
+  // Ring
+  const circumference = 427;
+  const offset = circumference - (healthScore / 100) * circumference;
+  const ring = document.getElementById('ring-fill');
+  ring.style.strokeDashoffset = offset;
+  const ringColor = healthScore >= 60 ? '#0D9488' : healthScore >= 30 ? '#D97706' : '#DC2626';
+  ring.style.stroke = ringColor;
+  document.getElementById('ring-pct').textContent = healthScore + '%';
+  document.getElementById('ring-pct').style.color = ringColor;
+
+  // Stats
+  document.getElementById('rs-income').textContent = fmt(totalIncome);
+  document.getElementById('rs-spent').textContent = fmt(totalExp);
+  document.getElementById('rs-left').textContent = fmt(left);
+  document.getElementById('chip-saved').textContent = fmt(Math.max(0, left));
+  document.getElementById('chip-fixed').textContent = fmt(totalFixed);
+  document.getElementById('chip-adhoc').textContent = fmt(totalAdhoc);
+
+  // Savings goal chip
+  const goalPct = m.savingsGoal > 0 ? Math.round(Math.max(0, left) / m.savingsGoal * 100) : null;
+  document.getElementById('chip-goal').textContent = goalPct !== null ? goalPct + '%' : '—';
+
+  // Category bars
+  renderCatBars(m.expenses);
+
+  // Recent
+  const sorted = [...(m.expenses||[])].sort((a,b) => (b.date||'').localeCompare(a.date||'')).slice(0,5);
+  const recList = document.getElementById('recent-list');
+  if (!sorted.length) {
+    recList.innerHTML = `<div class="empty-state"><div class="empty-icon">🧾</div><div class="empty-text">No transactions yet this month</div></div>`;
+  } else {
+    recList.innerHTML = sorted.map(item => {
+      const cat = CATS.find(c => c.key === item.cat) || CATS[CATS.length-1];
+      return `<div class="list-item">
+        <div class="item-icon" style="background:${cat.color}22">${cat.emoji}</div>
+        <div class="item-info">
+          <div class="item-name">${item.name}</div>
+          <div class="item-sub">${cat.label}${item.date ? ' · '+fmtDate(item.date) : ''}</div>
+        </div>
+        <div class="item-amount amount-out">${fmt(item.amount)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Insights
+  renderInsights(m, totalIncome, totalExp, left, pctSpent);
+}
+
+function renderCatBars(expenses) {
+  const wrap = document.getElementById('cat-bar-wrap');
+  if (!expenses.length) {
+    wrap.innerHTML = `<div class="empty-state" style="padding:20px"><div class="empty-icon">📊</div><div class="empty-text">Add expenses to see your breakdown</div></div>`;
+    return;
+  }
+  const bycat = {};
+  expenses.forEach(e => { bycat[e.cat||'other'] = (bycat[e.cat||'other']||0) + e.amount; });
+  const total = expenses.reduce((a,b) => a + b.amount, 0);
+  const sorted = Object.entries(bycat).sort((a,b) => b[1]-a[1]);
+  wrap.innerHTML = sorted.map(([key, amt]) => {
+    const cat = CATS.find(c => c.key === key) || CATS[CATS.length-1];
+    const pct = total > 0 ? Math.round(amt/total*100) : 0;
+    return `<div class="cat-bar-item">
+      <div class="cat-bar-header">
+        <span class="cat-bar-name">${cat.emoji} ${cat.label}</span>
+        <span class="cat-bar-amt">${fmt(amt)} <span style="font-size:11px;font-weight:400;color:var(--text3)">(${pct}%)</span></span>
+      </div>
+      <div class="cat-bar-track">
+        <div class="cat-bar-fill" style="width:${pct}%;background:${cat.color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderInsights(m, income, spent, left, pctSpent) {
+  const wrap = document.getElementById('insights-wrap');
+  if (!income) { wrap.innerHTML = `<div class="empty-state" style="padding:20px 0"><div class="empty-icon">💡</div><div class="empty-text">Insights appear once you add income and expenses</div></div>`; return; }
+  const insights = [];
+
+  // Savings rate
+  const savRate = income > 0 ? Math.round((Math.max(0,left)/income)*100) : 0;
+  if (savRate >= 30) insights.push({ color:'var(--green)', borderColor:'var(--green)', bg:'var(--green-light)', icon:'🎉', title:'Great savings rate!', text:`You're saving ${savRate}% of your income this month — well above the 20% benchmark.` });
+  else if (savRate >= 20) insights.push({ color:'var(--teal)', borderColor:'var(--teal)', bg:'var(--teal-light)', icon:'👍', title:'On track', text:`Savings rate of ${savRate}% is healthy. Push for 30%+ for stronger financial cushion.` });
+  else if (income > 0) insights.push({ color:'var(--amber)', borderColor:'var(--amber)', bg:'var(--amber-light)', icon:'⚠️', title:'Low savings rate', text:`Only ${savRate}% saved so far. Review ad-hoc expenses to find room.` });
+
+  // Top spending category
+  const cats = {};
+  m.expenses.forEach(e => { cats[e.cat||'other'] = (cats[e.cat||'other']||0) + e.amount; });
+  const top = Object.entries(cats).sort((a,b)=>b[1]-a[1])[0];
+  if (top) {
+    const cat = CATS.find(c=>c.key===top[0])||CATS[CATS.length-1];
+    const topPct = income > 0 ? Math.round(top[1]/income*100) : 0;
+    insights.push({ color:'var(--blue)', borderColor:'var(--blue)', bg:'var(--blue-light)', icon:'📊', title:`Top spend: ${cat.label}`, text:`${cat.emoji} ${cat.label} is your biggest category at ${fmt(top[1])} (${topPct}% of income).` });
+  }
+
+  // Fixed vs adhoc ratio
+  const fixedTotal = m.expenses.filter(e=>e.fixed).reduce((a,b)=>a+b.amount,0);
+  const adhocTotal = m.expenses.filter(e=>!e.fixed).reduce((a,b)=>a+b.amount,0);
+  if (spent > 0) {
+    const fixPct = Math.round(fixedTotal/spent*100);
+    if (fixPct > 60) insights.push({ color:'var(--purple)', borderColor:'var(--purple)', bg:'var(--purple-light)', icon:'🔒', title:'High fixed commitments', text:`${fixPct}% of your spending is fixed. Consider if any recurring costs can be reduced.` });
+  }
+
+  // Overspend warning
+  if (left < 0) insights.push({ color:'var(--red)', borderColor:'var(--red)', bg:'var(--red-light)', icon:'🚨', title:'Over budget!', text:`You've exceeded your income by ${fmt(Math.abs(left))}. Review or cut ad-hoc expenses immediately.` });
+
+  // Savings goal progress
+  if (m.savingsGoal) {
+    const goalPct = Math.round(Math.max(0,left)/m.savingsGoal*100);
+    if (goalPct >= 100) insights.push({ color:'var(--green)', borderColor:'var(--green)', bg:'var(--green-light)', icon:'🏆', title:'Goal achieved!', text:`You've hit your ${fmt(m.savingsGoal)} savings goal for this month!` });
+    else insights.push({ color:'var(--teal)', borderColor:'var(--teal)', bg:'var(--teal-light)', icon:'🎯', title:'Goal progress', text:`You're at ${goalPct}% of your ${fmt(m.savingsGoal)} savings goal. ${goalPct < 50 ? 'Try cutting discretionary spend.' : 'Keep it up!'}` });
+  }
+
+  if (!insights.length) { wrap.innerHTML = `<div class="empty-state" style="padding:20px 0"><div class="empty-icon">💡</div><div class="empty-text">Add more data for personalised insights</div></div>`; return; }
+
+  wrap.innerHTML = insights.map(i => `
+    <div class="insight-card slide-up" style="background:${i.bg};border-left-color:${i.borderColor}">
+      <div class="insight-icon">${i.icon}</div>
+      <div>
+        <div class="insight-title" style="color:${i.color}">${i.title}</div>
+        <div class="insight-text">${i.text}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────────
+//  MONTH PICKER
+// ─────────────────────────────────────────────
+function openMonthPicker() {
+  const yearSel = document.getElementById('month-year-sel');
+  const curY = new Date().getFullYear();
+  yearSel.innerHTML = [curY-1, curY, curY+1].map(y => `<option value="${y}" ${y===state.currentYear?'selected':''}>${y}</option>`).join('');
+  renderMonthGrid();
+  showModal('month');
+}
+
+function renderMonthGrid() {
+  const year = parseInt(document.getElementById('month-year-sel').value);
+  const data = loadData();
+  const grid = document.getElementById('month-grid');
+  grid.innerHTML = MONTHS.map((mo, i) => {
+    const key = getMonthKey(year, i);
+    const hasData = !!data[key];
+    const isActive = year === state.currentYear && i === state.currentMonth;
+    return `<div class="month-btn ${isActive?'active':''} ${hasData&&!isActive?'has-data':''}" onclick="selectMonth(${year},${i})">${mo}</div>`;
+  }).join('');
+}
+
+function selectMonth(y, m) {
+  state.currentYear = y;
+  state.currentMonth = m;
+  // Auto-load fixed expenses from previous month if new month is empty
+  autoLoadFixed(y, m);
+  updateTopbar();
+  closeModal('month');
+  renderPage(getCurrentPage());
+}
+
+function autoLoadFixed(y, m) {
+  const key = getMonthKey(y, m);
+  const mData = getMonth(key);
+  if (mData.expenses.length > 0) return; // already has data
+  // Find previous month
+  let py = y, pm = m - 1;
+  if (pm < 0) { pm = 11; py--; }
+  const prevKey = getMonthKey(py, pm);
+  const prev = getMonth(prevKey);
+  const fixed = prev.expenses.filter(e => e.fixed);
+  if (fixed.length > 0) {
+    mData.expenses = fixed.map(e => ({ ...e, id: uid(), date: '' }));
+    setMonth(key, mData);
+  }
+}
+
+function getCurrentPage() {
+  const active = document.querySelector('.page.active');
+  return active ? active.id.replace('page-','') : 'home';
+}
+
+function updateTopbar() {
+  document.getElementById('topbar-month-label').textContent = MONTHS[state.currentMonth] + ' ' + state.currentYear;
+}
+
+// ─────────────────────────────────────────────
+//  EXPORT
+// ─────────────────────────────────────────────
+function exportCSV() {
+  const m = getMonth(curKey());
+  const monthLabel = FULL_MONTHS[state.currentMonth] + ' ' + state.currentYear;
+  let csv = 'Type,Name,Category,Amount,Date,Fixed,Note\n';
+  m.income.forEach(i => { csv += `Income,${i.name},${i.type},${i.amount},,No,\n`; });
+  m.expenses.forEach(e => { csv += `Expense,${e.name},${e.cat||'other'},${e.amount},${e.date||''},${e.fixed?'Yes':'No'},${e.note||''}\n`; });
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `paisa-${monthLabel.replace(' ','-')}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  closeModal('export');
+}
+
+function exportText() {
+  const m = getMonth(curKey());
+  const monthLabel = FULL_MONTHS[state.currentMonth] + ' ' + state.currentYear;
+  const totalIncome = m.income.reduce((a,b)=>a+b.amount,0);
+  const totalExp = m.expenses.reduce((a,b)=>a+b.amount,0);
+  const left = totalIncome - totalExp;
+  let txt = `📊 Budget Summary — ${monthLabel}\n\n`;
+  txt += `💰 Total Income: ${fmt(totalIncome)}\n`;
+  txt += `💸 Total Expenses: ${fmt(totalExp)}\n`;
+  txt += `✅ Remaining: ${fmt(left)}\n`;
+  if (m.savingsGoal) txt += `🎯 Savings Goal: ${fmt(m.savingsGoal)}\n`;
+  txt += '\n--- Income ---\n';
+  m.income.forEach(i => { txt += `${i.name}: ${fmt(i.amount)}\n`; });
+  txt += '\n--- Expenses ---\n';
+  m.expenses.forEach(e => { txt += `${e.name} (${e.cat||'other'}): ${fmt(e.amount)}${e.fixed?' [Fixed]':''}\n`; });
+  navigator.clipboard.writeText(txt).then(() => { alert('Copied to clipboard!'); closeModal('export'); }).catch(() => { alert(txt); });
+}
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+function init() {
+  updateTopbar();
+  renderHome();
+  updateReminderBadge();
+  // Add export button to topbar dynamically (hidden for now, accessible via long-press / settings)
+}
+
+init();
+</script>
+</body>
+</html>
